@@ -6,6 +6,7 @@ import (
 	"errors"
 	"image"
 	"math/rand"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -209,6 +210,37 @@ func TestReadPixMalformedInputDoesNotPanic(t *testing.T) {
 			_, _ = ReadPix(string(input))
 		}()
 	}
+}
+
+func TestKeyAndDescriptionLength(t *testing.T) {
+	options := Options{
+		Name:        "Jonnas Fonini",
+		Key:         "123e4567-e12b-12d1-a456-426655440000",
+		City:        "Marau",
+		Description: strings.Repeat("a", 37),
+	}
+
+	// 36 + 37 = 73 bytes fill field 26 up to its limit of 99
+	copyPaste, err := Pix(options)
+	if err != nil {
+		t.Fatalf("Pix returned unexpected error at the limit: %v", err)
+	}
+	got, err := ReadPix(copyPaste)
+	if err != nil {
+		t.Fatalf("ReadPix returned unexpected error at the limit: %v", err)
+	}
+	if diff := cmp.Diff(options, got); diff != "" {
+		t.Errorf("ReadPix mismatch at the limit:\n%s", diff)
+	}
+
+	want := errors.New("key and description must be at most 73 bytes long together")
+
+	options.Description += "a"
+	testError(t, options, want)
+
+	// The limit is in bytes: "ã" takes two
+	options.Description = strings.Repeat("ã", 19)
+	testError(t, options, want)
 }
 
 func TestTransactionID_Valid25Alnum(t *testing.T) {

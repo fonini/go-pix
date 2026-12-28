@@ -114,6 +114,12 @@ func validateData(options Options) error {
 		return errors.New("city must be at most 15 characters long")
 	}
 
+	// The length of field 26 has two digits, and the key and description share it
+	account := buildDataMap(options)[26].(intMap)
+	if len(parseData(account)) > 99 {
+		return errors.New("key and description must be at most 73 bytes long together")
+	}
+
 	// Validate Transaction ID when provided
 	if options.TransactionID != "" {
 		// Max length 25 characters
