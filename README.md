@@ -66,7 +66,7 @@ func main() {
 | `Name` | Yes | Receiver name; at most 25 characters. |
 | `City` | Yes | Receiver city; at most 15 characters. |
 | `Amount` | No | Amount in BRL. `0` means an open-value Pix. |
-| `Description` | No | Description shown with the payment. |
+| `Description` | No | Description shown with the payment. `Key` and `Description` share one field: at most 73 bytes together. |
 | `TransactionID` | No | At most 25 alphanumeric characters. Leave it empty to use the default identifier. |
 
 ## Generating a Copy-and-Paste payload
