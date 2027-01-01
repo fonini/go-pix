@@ -189,6 +189,10 @@ func parseData(data intMap) string {
 		switch v.Kind() {
 		case reflect.String:
 			value := data[k].(string)
+			// The minimum length of a field is 1, so leave out an empty description
+			if value == "" {
+				continue
+			}
 			str += fmt.Sprintf("%02d%02d%s", k, len(value), value)
 		case reflect.Float64:
 			value := strconv.FormatFloat(v.Float(), 'f', 2, 64)
@@ -224,10 +228,8 @@ func readDataMap(data intMap) (op Options, err error) {
 	if !ok {
 		return op, errors.New("invalid Pix code: missing Pix key")
 	}
-	description, ok := keyMap[2].(string)
-	if !ok {
-		return op, errors.New("invalid Pix code: missing transaction description")
-	}
+	// The description is optional, so most codes don't have it
+	description, _ := keyMap[2].(string)
 	name, ok := data[59].(string)
 	if !ok {
 		return op, errors.New("invalid Pix code: missing merchant name")
