@@ -173,6 +173,19 @@ func TestValues_Errors(t *testing.T) {
 	}
 }
 
+// withCRC adds a valid CRC, so the input gets past that check and reaches the parser
+func withCRC(t *testing.T, input string) string {
+	t.Helper()
+
+	input += "6304"
+	crc, err := calculateCRC16(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return input + crc
+}
+
 func TestReadPixRejectsMalformedInput(t *testing.T) {
 	tests := []string{
 		"00",
@@ -184,7 +197,7 @@ func TestReadPixRejectsMalformedInput(t *testing.T) {
 
 	for _, input := range tests {
 		t.Run(input, func(t *testing.T) {
-			if _, err := ReadPix(input); err == nil {
+			if _, err := ReadPix(withCRC(t, input)); err == nil {
 				t.Fatalf("ReadPix(%q) returned no error", input)
 			}
 		})
@@ -208,6 +221,7 @@ func TestReadPixMalformedInputDoesNotPanic(t *testing.T) {
 			}()
 
 			_, _ = ReadPix(string(input))
+			_, _ = ReadPix(withCRC(t, string(input)))
 		}()
 	}
 }
