@@ -108,7 +108,7 @@ func TestValues_WithoutAmount(t *testing.T) {
 			Name: "Jonnas Fonini",
 			Key:  "jonnasfonini@gmail.com",
 			City: "Marau",
-		}, "00020126480014BR.GOV.BCB.PIX0122jonnasfonini@gmail.com02005204000053039865802BR5913Jonnas Fonini6005Marau62410503***50300017BR.GOV.BCB.BRCODE01051.0.063047418"},
+		}, "00020126440014BR.GOV.BCB.PIX0122jonnasfonini@gmail.com5204000053039865802BR5913Jonnas Fonini6005Marau62410503***50300017BR.GOV.BCB.BRCODE01051.0.06304A1C3"},
 	}
 
 	for _, tt := range tests {
@@ -123,7 +123,7 @@ func TestValues_ZeroAmount(t *testing.T) {
 		City:   "Marau",
 		Amount: 0,
 	}
-	want := "00020126480014BR.GOV.BCB.PIX0122jonnasfonini@gmail.com02005204000053039865802BR5913Jonnas Fonini6005Marau62410503***50300017BR.GOV.BCB.BRCODE01051.0.063047418"
+	want := "00020126440014BR.GOV.BCB.PIX0122jonnasfonini@gmail.com5204000053039865802BR5913Jonnas Fonini6005Marau62410503***50300017BR.GOV.BCB.BRCODE01051.0.06304A1C3"
 
 	testValue(t, options, want)
 }
@@ -170,6 +170,27 @@ func TestValues_Errors(t *testing.T) {
 
 	for _, tt := range tests {
 		testError(t, tt.input, tt.want)
+	}
+}
+
+// Static code from section 2.6.3 of the Central Bank's "Manual de Padrões para
+// Iniciação do Pix" (version 2.11.0), which has no description
+func TestReadPix_WithoutDescription(t *testing.T) {
+	copyPaste := "00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-426655440000" +
+		"5204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***63041D3D"
+	want := Options{
+		Key:  "123e4567-e12b-12d1-a456-426655440000",
+		Name: "Fulano de Tal",
+		City: "BRASILIA",
+	}
+
+	got, err := ReadPix(copyPaste)
+	if err != nil {
+		t.Fatalf("ReadPix(%q) returned an error: %v", copyPaste, err)
+	}
+
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("ReadPix(%q) mismatch:\n%s", copyPaste, diff)
 	}
 }
 
