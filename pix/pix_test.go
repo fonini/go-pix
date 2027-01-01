@@ -173,6 +173,19 @@ func TestValues_Errors(t *testing.T) {
 	}
 }
 
+// withCRC adds a valid CRC, so the input gets past that check and reaches the parser
+func withCRC(t *testing.T, input string) string {
+	t.Helper()
+
+	input += "6304"
+	crc, err := calculateCRC16(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return input + crc
+}
+
 func TestReadPixRejectsMalformedInput(t *testing.T) {
 	tests := []string{
 		"00",
@@ -184,7 +197,7 @@ func TestReadPixRejectsMalformedInput(t *testing.T) {
 
 	for _, input := range tests {
 		t.Run(input, func(t *testing.T) {
-			if _, err := ReadPix(input); err == nil {
+			if _, err := ReadPix(withCRC(t, input)); err == nil {
 				t.Fatalf("ReadPix(%q) returned no error", input)
 			}
 		})
@@ -208,6 +221,7 @@ func TestReadPixMalformedInputDoesNotPanic(t *testing.T) {
 			}()
 
 			_, _ = ReadPix(string(input))
+			_, _ = ReadPix(withCRC(t, string(input)))
 		}()
 	}
 }
@@ -290,5 +304,37 @@ func TestQrCodeContent(t *testing.T) {
 
 	if diff := cmp.Diff(result.String(), str); diff != "" {
 		t.Errorf("QR Code content is unexpected:\n%s", diff)
+	}
+}
+
+func TestReadPix_CRC(t *testing.T) {
+	const valid = "00020126580014BR.GOV.BCB.PIX0122jonnasfonini@gmail.com0210Invoice #4520400005303986540520.675802BR5913Jonnas Fonini6005Marau62410503***50300017BR.GOV.BCB.BRCODE01051.0.06304CF13"
+
+	tests := []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{"valid", valid, ""},
+		{"lowercase CRC", strings.Replace(valid, "6304CF13", "6304cf13", 1), ""},
+		{"changed amount", strings.Replace(valid, "20.67", "90.67", 1), "invalid Pix code: CRC does not match"},
+		{"changed key", strings.Replace(valid, "jonnas", "jonnaz", 1), "invalid Pix code: CRC does not match"},
+		{"without CRC", strings.TrimSuffix(valid, "6304CF13"), "invalid Pix code: missing CRC"},
+		{"empty", "", "invalid Pix code: missing CRC"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := ReadPix(tt.input)
+
+			got := ""
+			if err != nil {
+				got = err.Error()
+			}
+
+			if got != tt.want {
+				t.Errorf("ReadPix(%q) returned %q (expected %q)", tt.input, got, tt.want)
+			}
+		})
 	}
 }

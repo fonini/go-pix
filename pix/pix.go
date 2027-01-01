@@ -27,6 +27,7 @@ import (
 	"reflect"
 	"sort"
 	"strconv"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/r10r/crc16"
@@ -207,12 +208,37 @@ func parseData(data intMap) string {
 
 // ReadPix generates an Options struct using a copyPaste PIX code
 func ReadPix(copyPaste string) (Options, error) {
+	if err := validateCRC(copyPaste); err != nil {
+		return Options{}, err
+	}
+
 	data, err := buildUsingGuideMap(copyPaste, buildDataMap(Options{}))
 	if err != nil {
 		return Options{}, err
 	}
 
 	return readDataMap(data)
+}
+
+// validateCRC checks the CRC, the last field of the code, which covers everything before its value
+func validateCRC(copyPaste string) error {
+	const valueLength = 4
+
+	split := len(copyPaste) - valueLength
+	if split < 0 || !strings.HasSuffix(copyPaste[:split], "6304") {
+		return errors.New("invalid Pix code: missing CRC")
+	}
+
+	crc, err := calculateCRC16(copyPaste[:split])
+	if err != nil {
+		return err
+	}
+
+	if !strings.EqualFold(crc, copyPaste[split:]) {
+		return errors.New("invalid Pix code: CRC does not match")
+	}
+
+	return nil
 }
 
 func readDataMap(data intMap) (op Options, err error) {
